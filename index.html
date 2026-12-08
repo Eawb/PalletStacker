@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pallet Stacker</title>
+<!-- Home-screen icon and colours for when the app is installed on a tablet or phone (see sw.js). The manifest
+     link is added by js/app.js only when the page comes from a web address. -->
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="Pallet Stacker">
+<meta name="theme-color" content="#ffcc00" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#17181b" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="4" y="38" width="40" height="4" fill="currentColor"/>
+      <rect x="7" y="42" width="5" height="4" fill="currentColor"/><rect x="21.5" y="42" width="5" height="4" fill="currentColor"/><rect x="36" y="42" width="5" height="4" fill="currentColor"/>
+      <rect x="5" y="22" width="18" height="15" fill="none" stroke="currentColor" stroke-width="2.5"/>
+      <rect x="25" y="22" width="18" height="15" fill="none" stroke="currentColor" stroke-width="2.5"/>
+      <rect x="12" y="6" width="22" height="15" fill="none" stroke="currentColor" stroke-width="2.5"/>
+    </svg>
+    <h1>Pallet Stacker</h1>
+  </div>
+  <dl class="kpis" aria-live="polite">
+    <div><dt>Pallets</dt><dd id="kPallets">–</dd></div>
+    <div class="wt"><dt>Load weight</dt><dd id="kWeight">–</dd></div>
+  </dl>
+</header>
+
+<main class="shell">
+  <section class="setup" aria-label="Load setup">
+    <div class="bar">
+      <label class="switch" title="Off: stack by size only, with no weights or weight limits">
+        <input type="checkbox" id="optWeights" role="switch"><span>Weights</span></label>
+      <div class="bar-end">
+        <button type="button" class="ghost" id="clearBtn" aria-controls="clearAsk" aria-expanded="false">Clear all</button>
+      </div>
+    </div>
+    <!-- Clear all asks first: "Remove all … box types from this load? [Clear all] [Cancel]". -->
+    <div class="clear-ask" id="clearAsk" role="group" aria-label="Clear all box types?" hidden></div>
+
+    <div class="panel">
+      <div class="ph">
+        <h2>Pallet</h2>
+        <div class="pal-pick">
+          <button type="button" class="palsel-btn" id="palBtn" aria-expanded="false" aria-controls="palMenu"><span class="vh">Pallet type: </span><span class="palsel-text" id="palBtnText"></span><span class="caret" aria-hidden="true">&#9662;</span></button>
+          <button type="button" class="keep" id="palKeep" aria-controls="palForm"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1.75h8v12.5l-4-3-4 3z"/></svg></button>
+        </div>
+      </div>
+      <div class="addmenu palmenu" id="palMenu" role="group" aria-label="Pallet types" hidden></div>
+      <form class="savepal" id="palForm" hidden>
+        <label for="palName">Save this pallet as</label>
+        <div class="savepal-row">
+          <input id="palName" maxlength="40" autocomplete="off" spellcheck="false" required>
+          <button type="submit" class="primary">Save</button>
+          <button type="button" class="ghost" id="palCancel">Cancel</button>
+        </div>
+      </form>
+      <div class="fields">
+        <label class="f"><span>Length</span><span class="in"><input id="pLength" data-p="length" data-u="len" type="number" inputmode="decimal" min="1"><i class="uL">mm</i></span></label>
+        <label class="f"><span>Width</span><span class="in"><input id="pWidth" data-p="width" data-u="len" type="number" inputmode="decimal" min="1"><i class="uL">mm</i></span></label>
+        <label class="f"><span>Pallet height</span><span class="in"><input id="pDeck" data-p="deckHeight" data-u="len" type="number" inputmode="decimal" min="0"><i class="uL">mm</i></span></label>
+        <label class="f"><span>Max height, pallet included</span><span class="in"><input id="pMaxH" data-p="maxHeight" data-u="len" type="number" inputmode="decimal" min="1"><i class="uL">mm</i></span></label>
+        <label class="f wt"><span>Max load weight</span><span class="in"><input id="pMaxW" data-p="maxWeight" data-u="wt" type="number" inputmode="decimal" min="0"><i class="uW">kg</i></span></label>
+        <label class="f"><span>Overhang allowed, each side</span><span class="in"><input id="pOver" data-p="overhang" data-u="len" type="number" inputmode="decimal" min="0"><i class="uL">mm</i></span></label>
+        <label class="f wt"><span>Empty pallet weight</span><span class="in"><input id="pTare" data-p="palletWeight" data-u="wt" type="number" inputmode="decimal" min="0"><i class="uW">kg</i></span></label>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph">
+        <h2>Box types <span class="count" id="prodCount"></span></h2>
+        <div class="ph-end">
+          <button type="button" class="ghost" id="importBtn">Paste or import</button>
+          <button type="button" class="ghost" id="exportBtn">Export</button>
+        </div>
+      </div>
+      <p class="note" id="sampleNote">Sample load of six box types. Click a name to rename it, edit the sizes or paste your own. The bookmark on a card saves that box type so you can add it again later.<span class="wt"> Leave <b>Max on top</b> blank for no limit.</span></p>
+      <ol class="products" id="products"></ol>
+      <div class="addwrap">
+        <button type="button" class="add" id="addProd" aria-controls="addMenu">+ Add box type</button>
+        <div class="addmenu" id="addMenu" role="group" aria-label="Add a box type" hidden>
+          <button type="button" class="am-blank" data-add="blank">+ Blank box type</button>
+          <p class="am-h">Saved box types</p>
+          <ul class="am-list" id="savedList"></ul>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="ph"><h2>Stacking rules</h2></div>
+      <label class="f range">
+        <span>Each box rests on at least <output id="supOut">80%</output> of its base</span>
+        <input type="range" id="optSupport" min="50" max="100" step="5" value="80">
+      </label>
+      <label class="tog big wt"><input type="checkbox" id="optHeavy">
+        <span><b>Heavy at the bottom</b>A box never sits on one more than 20% lighter than itself</span></label>
+      <label class="tog big"><input type="checkbox" id="optInterlock">
+        <span><b>Interlock layers</b>Turn alternate layers of a box type round when that stays stable</span></label>
+      <p class="fine">Boxes never overlap, never sit on a "nothing on top" box, and each one's centre is over the boxes below.
+        <span class="wt">No box carries more than its <b>max on top</b>: every box passes its weight, and what it carries, down to the boxes under it.</span>
+        <span class="nwt">Weights are off, so boxes are stacked by size only: no weight limits, max on top or heavy-at-bottom.</span></p>
+    </div>
+  </section>
+
+  <div class="right">
+    <section class="view" aria-label="Stacking plan">
+      <div class="res-head">
+        <div class="tabs" role="tablist" id="tabs" aria-label="Pallets"></div>
+        <div class="res-tools">
+          <span class="status" id="status" role="status"></span>
+          <button type="button" class="ghost regen-btn" id="regenBtn" disabled title="Show another plan that uses the same number of pallets">
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.2 8.4A5.2 5.2 0 1 1 11.6 4.3M12.4 1.6v3.3H9.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>Regenerate</button>
+          <button type="button" class="ghost" id="copyBtn">Copy summary</button>
+          <button type="button" class="ghost" id="printBtn">Print load sheet</button>
+        </div>
+      </div>
+      <div class="stage" id="stage">
+        <canvas id="canvas" tabindex="0" aria-label="3D view of the stacked pallet. Drag to turn it, scroll or pinch to zoom, shift-drag to move."></canvas>
+        <div class="views" role="group" aria-label="Camera">
+          <button type="button" data-view="3d" class="on">3D</button>
+          <button type="button" data-view="front">Front</button>
+          <button type="button" data-view="side">Side</button>
+          <button type="button" data-view="top">Top</button>
+        </div>
+        <p class="hint">Drag to turn · scroll to zoom</p>
+        <div class="tip" id="tip" hidden></div>
+        <div class="nogl" id="nogl" hidden>This browser can't show the 3D view. The layer plans below show every box.</div>
+        <div class="empty" id="empty" hidden></div>
+        <!-- Shown over the 3D view while Regenerate works out another plan (the status line announces it). -->
+        <div class="regen" id="regen" aria-hidden="true" hidden>
+          <div class="regen-card">
+            <svg class="regen-art" viewBox="0 0 120 92">
+              <rect class="rg-wood" x="8" y="74" width="104" height="7" rx="1.5"/>
+              <rect class="rg-wood" x="12" y="81" width="14" height="8"/><rect class="rg-wood" x="53" y="81" width="14" height="8"/><rect class="rg-wood" x="94" y="81" width="14" height="8"/>
+              <rect class="rg-box rg-1" x="12" y="47" width="46" height="27" rx="2"/>
+              <rect class="rg-box rg-2" x="62" y="47" width="46" height="27" rx="2"/>
+              <rect class="rg-box rg-3" x="34" y="18" width="52" height="29" rx="2"/>
+            </svg>
+            <p>Working out another plan…</p>
+          </div>
+        </div>
+      </div>
+      <div class="stepper">
+        <button type="button" id="stepPrev" aria-label="Previous box">&#8249;</button>
+        <button type="button" id="stepPlay" aria-label="Play the build sequence">&#9654;</button>
+        <button type="button" id="stepNext" aria-label="Next box">&#8250;</button>
+        <input type="range" id="step" min="0" max="0" value="0" aria-label="Build step">
+        <output id="stepText"></output>
+      </div>
+      <div id="warn"></div>
+      <div class="facts" id="facts"></div>
+    </section>
+
+    <section class="plan" aria-label="Layer plans">
+      <div class="plan-head">
+        <h2>Layer by layer</h2>
+        <p>Seen from above, front of the pallet at the bottom. Letters match the box types.</p>
+      </div>
+      <div class="levels" id="levels"></div>
+    </section>
+  </div>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+
+<dialog id="importDlg" aria-labelledby="impTitle">
+  <form method="dialog" class="dlg" id="impForm">
+    <h2 id="impTitle">Paste or import box types</h2>
+    <p>Copy rows from a spreadsheet and paste them below, one box type per row: an optional <b>name</b>, then
+      <b>length, width, height, weight, quantity</b>, then optionally <b>max on top</b> (weight; blank for no limit),
+      <b>top only up</b> and <b>nothing on top</b> (yes or no).
+      A header row is fine. Sizes are in mm and weights in kg.</p>
+    <textarea id="impText" rows="8" spellcheck="false" placeholder="Water 6 x 1.5 L&#9;270&#9;180&#9;330&#9;9.2&#9;48&#9;60"></textarea>
+    <div class="dlg-row">
+      <label class="file"><span>Or choose a CSV or JSON file</span><input type="file" id="impFile" accept=".csv,.tsv,.txt,.json,text/csv,application/json"></label>
+      <label class="tog"><input type="checkbox" id="impReplace" checked> <span>Replace current box types</span></label>
+    </div>
+    <p class="imp-msg" id="impMsg" role="alert"></p>
+    <div class="dlg-actions">
+      <button type="button" class="ghost" id="impCancel">Cancel</button>
+      <button type="submit" class="primary" id="impGo">Add box types</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="printSheet" class="print-sheet"></div>
+
+<script src="js/packer.js"></script>
+<script src="js/viewer3d.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
